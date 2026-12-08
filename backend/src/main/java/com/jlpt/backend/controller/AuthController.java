@@ -1,5 +1,7 @@
 package com.jlpt.backend.controller;
 
+import com.jlpt.backend.dto.LoginRequest;
+import com.jlpt.backend.dto.LoginResponse;
 import com.jlpt.backend.dto.RegisterRequest;
 import com.jlpt.backend.dto.RegisterResponse;
 import com.jlpt.backend.service.UserService;
@@ -25,5 +27,11 @@ public class AuthController {
     public ResponseEntity<RegisterResponse> register(@Valid @RequestBody RegisterRequest request) {
         RegisterResponse response  = userService.register(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    @PostMapping("/login")
+    public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request){
+        LoginResponse response = userService.login(request);
+        return ResponseEntity.status(HttpStatus.OK).body(response);
     }
 }
