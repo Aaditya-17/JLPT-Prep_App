@@ -6,6 +6,8 @@ import com.jlpt.backend.dto.QuestionResponse;
 import com.jlpt.backend.entity.Question;
 import com.jlpt.backend.service.QuestionsService;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -31,7 +33,8 @@ public class QuestionsController {
     }
 
     @PostMapping("/check")
-    public ResponseEntity<AnswerResponse> checkAnswer(@RequestBody AnswerRequest answerRequest){
-        return ResponseEntity.ok(questionsService.checkAnswer(answerRequest));
+    public ResponseEntity<AnswerResponse> checkAnswer(@RequestBody AnswerRequest answerRequest,@AuthenticationPrincipal Jwt jwt){
+        Long userld = Long.valueOf(jwt.getSubject());
+        return ResponseEntity.ok(questionsService.checkAnswer(answerRequest,userld));
     }
 }
