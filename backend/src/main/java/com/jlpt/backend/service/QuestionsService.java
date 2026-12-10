@@ -5,25 +5,31 @@ import com.jlpt.backend.dto.AnswerResponse;
 import com.jlpt.backend.dto.QuestionResponse;
 import com.jlpt.backend.entity.Attempt;
 import com.jlpt.backend.entity.Question;
+import com.jlpt.backend.entity.Review;
 import com.jlpt.backend.exception.QuestionNotFoundException;
 import com.jlpt.backend.repository.AttemptRepository;
 import com.jlpt.backend.repository.QuestionsRepository;
+import com.jlpt.backend.repository.ReviewRepository;
 import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class QuestionsService {
 
     private final QuestionsRepository questionsRepository;
     private final AttemptRepository attemptRepository;
+    private final ReviewRepository reviewRepository;
+    private static final int[] DAYS = {1, 3, 7};
 
-    public QuestionsService(QuestionsRepository questionsRepository,AttemptRepository attemptRepository){
+    public QuestionsService(QuestionsRepository questionsRepository, AttemptRepository attemptRepository, ReviewRepository reviewRepository){
         this.questionsRepository=questionsRepository;
         this.attemptRepository=attemptRepository;
+        this.reviewRepository = reviewRepository;
     }
 
     public List<QuestionResponse> getAllQuestions(){
@@ -44,8 +50,25 @@ public class QuestionsService {
 
         boolean correct = selected.equals(question.getCorrectOption());
 
-        //Saving the attempt made by user
+        Optional<Review> review = reviewRepository.findByUserIdAndQuestionId(userId,question.getId());
         LocalDate answeredOn = LocalDate.now(ZoneId.of("Asia/Kolkata"));
+
+        if(!correct && review.isEmpty()){
+            Review nreview = new Review(userId,question,0,answeredOn.plusDays(DAYS[0]));
+        }else if(review.isPresent() && !review.get().getNextReviewDate().isAfter(answeredOn)){
+            Review existing = review.get();
+            int nextStage = existing.getStage() + 1;
+
+            if(nextStage>=DAYS.length){
+                reviewRepository.delete(existing);
+            }else{
+                existing.setStage(nextStage);
+                existing.setNextReviewDate(answeredOn.plusDays(DAYS[nextStage]));
+                reviewRepository.save(existing);
+            }
+        }
+
+        //Saving the attempt made by user
         Attempt attempt = new Attempt(userId,question,selected,correct,answeredOn);
         attemptRepository.save(attempt);
 
