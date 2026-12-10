@@ -37,24 +37,45 @@ public class QuestionsService {
     }
 
     @Transactional
+    public List<QuestionResponse> getAllReviewsDue(Long userId, LocalDate today) {
+        List<Review> reviews = reviewRepository.findByUserIdAndNextReviewDateLessThanEqual(userId, today);
+
+        return reviews.stream()
+                .map(Review::getQuestion)
+                .map(this::toResponse) // Replace with your DTO conversion
+                .toList();
+    }
+
+    @Transactional
     public AnswerResponse checkAnswer(AnswerRequest request,Long userId) {
         String selected = request.selectedOption() == null
                 ? "" : request.selectedOption().trim().toUpperCase();
 
-        Question question = questionsRepository.findById(request.questionId())
-                .orElseThrow(() -> new QuestionNotFoundException(request.questionId()));
-
         if (!selected.matches("[ABCD]")) {
             throw new IllegalArgumentException("Option must be A, B, C or D");
         }
+
+        Question question = questionsRepository.findById(request.questionId())
+                .orElseThrow(() -> new QuestionNotFoundException(request.questionId()));
 
         boolean correct = selected.equals(question.getCorrectOption());
 
         Optional<Review> review = reviewRepository.findByUserIdAndQuestionId(userId,question.getId());
         LocalDate answeredOn = LocalDate.now(ZoneId.of("Asia/Kolkata"));
 
-        if(!correct && review.isEmpty()){
-            Review nreview = new Review(userId,question,0,answeredOn.plusDays(DAYS[0]));
+        if(!correct){
+
+            if(review.isEmpty()){
+                Review nreview = new Review(userId,question,0,answeredOn.plusDays(DAYS[0]));
+                reviewRepository.save(nreview);
+            }else{
+                Review nreview = review.get();
+                nreview.setStage(0);
+                nreview.setNextReviewDate(answeredOn.plusDays(DAYS[0]));
+                reviewRepository.save(nreview);
+            }
+
+
         }else if(review.isPresent() && !review.get().getNextReviewDate().isAfter(answeredOn)){
             Review existing = review.get();
             int nextStage = existing.getStage() + 1;

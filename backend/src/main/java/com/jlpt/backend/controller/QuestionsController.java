@@ -13,6 +13,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 
 @RestController
@@ -36,5 +38,12 @@ public class QuestionsController {
     public ResponseEntity<AnswerResponse> checkAnswer(@RequestBody AnswerRequest answerRequest,@AuthenticationPrincipal Jwt jwt){
         Long userld = Long.valueOf(jwt.getSubject());
         return ResponseEntity.ok(questionsService.checkAnswer(answerRequest,userld));
+    }
+
+    @GetMapping("reviews/due")
+    public ResponseEntity<List<QuestionResponse>> getAllReviews(@AuthenticationPrincipal Jwt jwt){
+        Long userId = Long.valueOf(jwt.getSubject());
+        LocalDate today = LocalDate.now(ZoneId.of("Asia/Kolkata"));
+        return ResponseEntity.ok(questionsService.getAllReviewsDue(userId,today));
     }
 }
