@@ -1,8 +1,6 @@
 package com.jlpt.backend.service;
 
-import com.jlpt.backend.dto.AnswerRequest;
-import com.jlpt.backend.dto.AnswerResponse;
-import com.jlpt.backend.dto.QuestionResponse;
+import com.jlpt.backend.dto.*;
 import com.jlpt.backend.entity.Attempt;
 import com.jlpt.backend.entity.Question;
 import com.jlpt.backend.entity.Review;
@@ -15,6 +13,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -103,5 +102,25 @@ public class QuestionsService {
                 q.getText(),
                 List.of(q.getOptionA(),q.getOptionB(),q.getOptionC(),q.getOptionD())
         );
+    }
+
+    public ProgressResponse getProgress(Long userId){
+
+        long daysPracticed = attemptRepository.countDaysPractised(userId);
+        List<Object[]> topicStat = attemptRepository.topicStats(userId);
+        List<TopicStat> topics = new ArrayList<>();
+
+        for(Object[] row : topicStat){
+            String type = String.valueOf(row[0]);
+            long attempted = ((Number) row[1]).longValue();
+            long correct   = ((Number) row[2]).longValue();
+
+            int accuracy = Math.round((float) (100 * correct) / attempted);
+
+            TopicStat ntopic = new TopicStat(type,attempted,accuracy);
+            topics.add(ntopic);
+        }
+
+        return new ProgressResponse(daysPracticed,topics);
     }
 }

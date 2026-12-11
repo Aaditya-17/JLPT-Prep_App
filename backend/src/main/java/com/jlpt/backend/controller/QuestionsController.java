@@ -2,6 +2,7 @@ package com.jlpt.backend.controller;
 
 import com.jlpt.backend.dto.AnswerRequest;
 import com.jlpt.backend.dto.AnswerResponse;
+import com.jlpt.backend.dto.ProgressResponse;
 import com.jlpt.backend.dto.QuestionResponse;
 import com.jlpt.backend.entity.Question;
 import com.jlpt.backend.service.QuestionsService;
@@ -45,5 +46,11 @@ public class QuestionsController {
         Long userId = Long.valueOf(jwt.getSubject());
         LocalDate today = LocalDate.now(ZoneId.of("Asia/Kolkata"));
         return ResponseEntity.ok(questionsService.getAllReviewsDue(userId,today));
+    }
+
+    @GetMapping("/progress")
+    public ResponseEntity<ProgressResponse> getProgress(@AuthenticationPrincipal Jwt jwt){
+        Long userId = Long.valueOf(jwt.getSubject());
+        return ResponseEntity.ok(questionsService.getProgress(userId));
     }
 }
