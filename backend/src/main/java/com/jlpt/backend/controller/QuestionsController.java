@@ -1,18 +1,14 @@
 package com.jlpt.backend.controller;
 
-import com.jlpt.backend.dto.AnswerRequest;
-import com.jlpt.backend.dto.AnswerResponse;
-import com.jlpt.backend.dto.ProgressResponse;
-import com.jlpt.backend.dto.QuestionResponse;
+import com.jlpt.backend.dto.*;
 import com.jlpt.backend.entity.Question;
 import com.jlpt.backend.service.QuestionsService;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -52,5 +48,12 @@ public class QuestionsController {
     public ResponseEntity<ProgressResponse> getProgress(@AuthenticationPrincipal Jwt jwt){
         Long userId = Long.valueOf(jwt.getSubject());
         return ResponseEntity.ok(questionsService.getProgress(userId));
+    }
+
+    @PostMapping("/question/{id}/report")
+    public ResponseEntity<String> reportQuestion(@PathVariable long id, @AuthenticationPrincipal Jwt jwt, @Valid @RequestBody ReportRequest request){
+        long userId = Long.valueOf(jwt.getSubject());
+        questionsService.reportQuestion(id,userId,request);
+        return ResponseEntity.status(HttpStatus.CREATED).body("The question with id:"+id+" reported");
     }
 }

@@ -16,6 +16,9 @@ public class Question {
     @Column(length = 500)
     private String text;
 
+    @Column(length = 1000)
+    private String passage;
+
     @Column(name = "option_a")
     private String optionA;
 
@@ -47,6 +50,14 @@ public class Question {
 
     public void setLevel(String level) {
         this.level = level;
+    }
+
+    public String getPassage() {
+        return passage;
+    }
+
+    public void setPassage(String passage) {
+        this.passage = passage;
     }
 
     public String getType() {

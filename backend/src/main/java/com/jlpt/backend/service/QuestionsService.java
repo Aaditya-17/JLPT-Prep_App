@@ -3,9 +3,11 @@ package com.jlpt.backend.service;
 import com.jlpt.backend.dto.*;
 import com.jlpt.backend.entity.Attempt;
 import com.jlpt.backend.entity.Question;
+import com.jlpt.backend.entity.QuestionReport;
 import com.jlpt.backend.entity.Review;
 import com.jlpt.backend.exception.QuestionNotFoundException;
 import com.jlpt.backend.repository.AttemptRepository;
+import com.jlpt.backend.repository.QuestionReportRepository;
 import com.jlpt.backend.repository.QuestionsRepository;
 import com.jlpt.backend.repository.ReviewRepository;
 import jakarta.transaction.Transactional;
@@ -23,12 +25,15 @@ public class QuestionsService {
     private final QuestionsRepository questionsRepository;
     private final AttemptRepository attemptRepository;
     private final ReviewRepository reviewRepository;
+    private final QuestionReportRepository reportRepository;
+
     private static final int[] DAYS = {1, 3, 7};
 
-    public QuestionsService(QuestionsRepository questionsRepository, AttemptRepository attemptRepository, ReviewRepository reviewRepository){
+    public QuestionsService(QuestionsRepository questionsRepository, AttemptRepository attemptRepository, ReviewRepository reviewRepository, QuestionReportRepository reportRepository){
         this.questionsRepository=questionsRepository;
         this.attemptRepository=attemptRepository;
         this.reviewRepository = reviewRepository;
+        this.reportRepository = reportRepository;
     }
 
     public List<QuestionResponse> getAllQuestions(){
@@ -100,6 +105,7 @@ public class QuestionsService {
                 q.getId(),
                 q.getType(),
                 q.getText(),
+                q.getPassage(),
                 List.of(q.getOptionA(),q.getOptionB(),q.getOptionC(),q.getOptionD())
         );
     }
@@ -122,5 +128,14 @@ public class QuestionsService {
         }
 
         return new ProgressResponse(daysPracticed,topics);
+    }
+
+    public void reportQuestion(long questionId,long userId,ReportRequest request){
+
+        if(!questionsRepository.existsById(questionId)) throw new QuestionNotFoundException(questionId);
+
+        QuestionReport report = new QuestionReport(userId,questionId,request.reason());
+
+        reportRepository.save(report);
     }
 }
